@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生僻字查询工具</title>
+<style>
+  :root {
+    --bg: #faf7f2;
+    --card: #ffffff;
+    --text: #2c2416;
+    --muted: #8b7355;
+    --accent: #8b4513;
+    --border: #e8d5b7;
+    --shadow: 0 2px 12px rgba(139,69,19,0.08);
+    --char-bg: #fdf6ec;
+    --char-size: 72px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .app-header {
+    width: 100%;
+    text-align: center;
+    padding: 48px 24px 32px;
+  }
+
+  .app-header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .app-header p {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .search-section {
+    width: 100%;
+    max-width: 640px;
+    padding: 0 24px;
+  }
+
+  .search-box {
+    display: flex;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 6px 6px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 17px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+  }
+
+  .search-box input::placeholder {
+    color: #c4b99a;
+  }
+
+  .search-box button {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 1px;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+
+  .search-box button:hover {
+    background: #a0522d;
+  }
+
+  .search-box button:disabled {
+    background: #c4b99a;
+    cursor: not-allowed;
+  }
+
+  .examples {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .examples span {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 28px;
+    margin-right: 4px;
+  }
+
+  .example-tag {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--accent);
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .example-tag:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .results-section {
+    width: 100%;
+    max-width: 640px;
+    padding: 32px 24px;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .result-char-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .char-display {
+    width: 96px;
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--char-bg);
+    border-radius: 12px;
+    font-size: var(--char-size);
+    font-weight: 700;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+
+  .char-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .char-pinyin {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .char-unicode {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .char-match-type {
+    display: inline-block;
+    background: #f0e6d3;
+    color: var(--accent);
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 10px;
+    width: fit-content;
+  }
+
+  .info-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  .info-label {
+    color: var(--muted);
+    flex-shrink: 0;
+    min-width: 48px;
+  }
+
+  .info-value {
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .alt-readings {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .alt-readings h4 {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .alt-reading-item {
+    font-size: 13px;
+    padding: 4px 0;
+    color: var(--text);
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 64px 24px;
+    color: var(--muted);
+  }
+
+  .no-results .icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 48px;
+    color: var(--muted);
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .tips-section {
+    max-width: 640px;
+    padding: 0 24px 48px;
+    width: 100%;
+  }
+
+  .tips-section h3 {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  .tips-section ul {
+    list-style: none;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 2;
+  }
+
+  .tips-section ul li::before {
+    content: "· ";
+    color: var(--accent);
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2c2416;
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>𛸘 生僻字查询</h1>
+  <p>用文字描述字形，快速查找生僻字的读音和释义</p>
+</div>
+
+<div class="search-section">
+  <div class="search-box">
+    <input
+      id="searchInput"
+      type="text"
+      placeholder="例如：乃下面一个鼎"
+      autocomplete="off"
+      autofocus
+    />
+    <button id="searchBtn" onclick="doSearch()">查询</button>
+  </div>
+  <div class="examples">
+    <span>试试：</span>
+    <span class="example-tag" onclick="searchExample('乃下面一个鼎')">乃下面一个鼎</span>
+    <span class="example-tag" onclick="searchExample('林下面一个火')">林下面一个火</span>
+    <span class="example-tag" onclick="searchExample('金左边一个失')">金左边一个失</span>
+    <span class="example-tag" onclick="searchExample('不上面一个好')">不上面一个好</span>
+    <span class="example-tag" onclick="searchExample('皿中间一个风')">皿中间一个风</span>
+  </div>
+</div>
+
+<div class="results-section" id="results"></div>
+
+<div class="tips-section">
+  <h3>支持的结构描述方式</h3>
+  <ul>
+    <li>上下结构：乃<strong>下面</strong>一个鼎、草字头<strong>上面</strong>一个早</li>
+    <li>左右结构：金<strong>左边</strong>一个失、言字旁<strong>右边</strong>一个吾</li>
+    <li>包围结构：门<strong>里面</strong>一个马、口<strong>中间</strong>一个风</li>
+    <li>常见部首名：三点水、草字头、单人旁、提手旁、走之底 等</li>
+    <li>也可以直接输入 IDS 结构：⿱乃鼎、⿰钅失</li>
+  </ul>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const input = document.getElementById('searchInput');
+const resultsDiv = document.getElementById('results');
+const searchBtn = document.getElementById('searchBtn');
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') doSearch();
+});
+
+function searchExample(text) {
+  input.value = text;
+  doSearch();
+}
+
+async function doSearch() {
+  const q = input.value.trim();
+  if (!q) return;
+
+  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  searchBtn.disabled = true;
+
+  try {
+    const resp = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+    const data = await resp.json();
+    renderResults(data);
+  } catch (err) {
+    resultsDiv.innerHTML = `<div class="no-results">
+      <div class="icon">⚠️</div>
+      <p>查询失败：${err.message}</p>
+    </div>`;
+  } finally {
+    searchBtn.disabled = false;
+  }
+}
+
+function renderResults(data) {
+  if (!data.results || data.results.length === 0) {
+    resultsDiv.innerHTML = `<div class="no-results">
+      <div class="icon">🔍</div>
+      <p>未找到匹配的字符</p>
+      <p style="font-size:13px;margin-top:8px;">试试换一种描述方式，或检查部首名称是否正确</p>
+    </div>`;
+    return;
+  }
+
+  let html = '';
+  for (const r of data.results) {
+    const metaParts = [];
+    if (r.strokes) metaParts.push(`${r.strokes} 画`);
+    if (r.radical) metaParts.push(`部首：${r.radical}`);
+    if (r.unicode) metaParts.push(r.unicode);
+
+    html += `<div class="result-card">
+      <div class="result-char-row">
+        <div class="char-display">${r.character}</div>
+        <div class="char-meta">
+          <div class="char-pinyin">${r.pinyin || '—'}</div>
+          <div class="char-unicode">${metaParts.join(' · ')}</div>
+          <div class="char-match-type">${r.match_type || ''}</div>
+        </div>
+        <button class="copy-btn" onclick="copyChar('${r.character}')">复制</button>
+      </div>
+      <div class="info-row">
+        <span class="info-label">释义</span>
+        <span class="info-value">${r.definition || '暂缺'}</span>
+      </div>
+      ${r.ids ? `<div class="info-row">
+        <span class="info-label">结构</span>
+        <span class="info-value">${r.ids}</span>
+      </div>` : ''}
+      ${r.alt_readings && r.alt_readings.length > 0 ? `<div class="alt-readings">
+        <h4>其他义项</h4>
+        ${r.alt_readings.map(a => `<div class="alt-reading-item">
+          <strong>${a.pinyin}</strong> ${a.definition}
+        </div>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }
+  resultsDiv.innerHTML = html;
+}
+
+function copyChar(char) {
+  navigator.clipboard.writeText(char).then(() => {
+    showToast(`已复制：${char}`);
+  });
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 1800);
+}
+</script>
+</body>
+</html>
